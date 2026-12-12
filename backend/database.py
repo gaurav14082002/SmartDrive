@@ -4,12 +4,12 @@ from dotenv import load_dotenv
 from beanie import init_beanie
 from pymongo import AsyncMongoClient
 
-from models import Student
+from models import DOCUMENT_MODELS
 
 load_dotenv(dotenv_path=Path(__file__).resolve().parent / ".env")
 
 MONGODB_URL = os.getenv("MONGODB_URL", "mongodb://localhost:27017")
-MONGODB_DB_NAME = os.getenv("MONGODB_DB_NAME", "vidyasetu_ai")
+MONGODB_DB_NAME = os.getenv("MONGODB_DB_NAME", "car_driving_school")
 
 
 async def connect_to_mongo() -> AsyncMongoClient:
@@ -18,7 +18,7 @@ async def connect_to_mongo() -> AsyncMongoClient:
         await client.admin.command("ping")
         await init_beanie(
             database=client[MONGODB_DB_NAME],
-            document_models=[Student],
+            document_models=DOCUMENT_MODELS,
         )
         print(f"DB connected successfully (database: {MONGODB_DB_NAME})")
         return client

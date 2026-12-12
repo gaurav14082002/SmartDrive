@@ -5,9 +5,9 @@ Let's clear up the technical truth first—because this is one of the most misun
 - **Neither JavaScript nor Python is "asynchronous by nature."** Both languages execute instructions **synchronously line-by-line**.
 - Both **Node.js (Express)** and **Python (FastAPI + Uvicorn)** achieve non-blocking concurrency using the **exact same architecture**: a **single-threaded Event Loop** (`libuv` in Node.js, `asyncio` in Python) backed by a **Thread Pool** and **Multi-Process Workers**.
 
-So for simple database CRUD (`GET /students`), Python `asyncio` is **not** magically more asynchronous than Node.js. In fact, Node was async-first from day one, whereas Python added `asyncio` later.
+So for simple database CRUD (`GET /drivers`), Python `asyncio` is **not** magically more asynchronous than Node.js. In fact, Node was async-first from day one, whereas Python added `asyncio` later.
 
-Where Python + FastAPI **do** give you distinct architectural advantages—especially for **VidyaSetu AI**—is in **how Processes, Threads, Blocking Libraries, and AI/C-extensions work together**.
+Where Python + FastAPI **do** give you distinct architectural advantages—especially for **Car Driving School**—is in **how Processes, Threads, Blocking Libraries, and AI/C-extensions work together**.
 
 ---
 
@@ -55,7 +55,7 @@ Let's break down every layer in proper systems terminology:
 - Each process starts with **1 Main Thread**, and inside that thread runs **1 Event Loop**.
 - **How many concurrent requests can 1 Event Loop handle?** **Thousands**—with almost zero extra threads!
   - Why? Because an open network socket (waiting for MongoDB, Redis, or an LLM API) uses OS kernel polling (`kqueue` on macOS, `epoll` on Linux), not a dedicated thread.
-  - While Req 1 is at `await Student.find_all().to_list()`, the Main Thread handles Req 2, Req 3, Req 4, etc.
+  - While Req 1 is at `await Driver.find_all().to_list()`, the Main Thread handles Req 2, Req 3, Req 4, etc.
 
 ### C. Worker Thread Pool (Inside Each Process)
 - **What if a task does NOT support `async/await`?** (For example: reading a local PDF file, generating a ReportLab PDF fee slip, running a synchronous SDK, or hashing passwords with `bcrypt`.)
@@ -91,8 +91,8 @@ For plain CRUD (`JSON in → MongoDB → JSON out`), **Node.js and FastAPI perfo
 2. **First-Class Multi-Core Process Pool Built Into the Language**
    - Python's standard library (`concurrent.futures.ProcessPoolExecutor` and `ThreadPoolExecutor`) lets you drop CPU-heavy work onto separate OS processes or threads in 3 lines using `asyncio.get_running_loop().run_in_executor(...)`.
 
-3. **Zero-Hop Access to the AI, PDF & Data Ecosystem (The Real Reason for VidyaSetu AI)**
-   - In your roadmap: **LangChain, LangGraph, MCP, RAG chunking, local rerankers (FlashRank/Cross-Encoder), NumPy/PyTorch embeddings, ReportLab/WeasyPrint PDF generation, and Pandas analytics** all live natively in Python and run heavy math in compiled C/C++/Rust.
+3. **Zero-Hop Access to the AI & Data Ecosystem (The Real Reason for Car Driving School)**
+   - In your roadmap: **LangChain, LangGraph, MCP, RAG chunking, local rerankers (FlashRank/Cross-Encoder), and NumPy/PyTorch embeddings** all live natively in Python and run heavy math in compiled C/C++/Rust.
    - If you stayed in Express.js for the backend, you would either lack those libraries or have to build **two backends** (Node.js + Python) and make slow HTTP calls between them. With FastAPI, your **API server, RAG pipeline, and LangGraph agent share the exact same memory space and process**.
 
 4. **Strict Runtime Type Validation + Auto Swagger Docs Built In**

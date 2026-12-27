@@ -1,18 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import Navbar from "@/components/Navbar";
+import { useViewMode } from "@/components/ViewModeProvider"; // OC — hide edit controls in user-only view
 import {
   API_BASE,
   formatComfortLabel,
   formatTransmissionLabel,
 } from "@/lib/drivers";
 
-export default function DriverProfilePage() {
+function DriverProfileContent() {
   const params = useParams();
   const driverId = params?.id;
+  const { isUserOnly } = useViewMode(); // OC — user-only mode hides edit profile
 
   const [driver, setDriver] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -86,10 +88,18 @@ export default function DriverProfilePage() {
                   <h1 className="text-2xl font-bold tracking-tight text-[#102921] sm:text-3xl">
                     {driver.name}
                   </h1>
+                  {/* OC — old order was area then location; replaced with highlighted location first then area; delete these lines after review manually
                   <p className="mt-1 text-sm text-slate-600">
                     {driver.area ? `${driver.area}, ` : ""}
                     {driver.location}
                   </p>
+                  */}
+                  <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-slate-600"> {/* OC — location first, highlighted, then area */}
+                    <span className="inline-flex items-center gap-1 rounded-md bg-[#e6eedb] px-2.5 py-1 text-xs font-semibold text-[#17362b]"> {/* OC — highlighted location */}
+                      {driver.location || "Location not set"} {/* OC */}
+                    </span> {/* OC */}
+                    {driver.area && <span>{driver.area}</span>} {/* OC — area right after location */}
+                  </p> {/* OC */}
                   <div className="mt-3 flex flex-wrap gap-2">
                     <span className="rounded-md bg-[#e6eedb] px-2.5 py-1 text-xs font-medium text-[#17362b]">
                       {driver.experience_years || 0} yrs experience
@@ -103,20 +113,32 @@ export default function DriverProfilePage() {
                   </div>
                 </div>
 
-                <div className="rounded-xl bg-[#f4f3ec] px-4 py-3 text-left sm:text-right">
-                  <p className="text-lg font-bold text-[#102921]">
-                    <span className="text-amber-500">★</span>{" "}
-                    {Number(driver.rating || 0).toFixed(1)}
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    {driver.reviews_count || 0} learner reviews
-                  </p>
+                <div className="flex flex-col items-start gap-2 sm:items-end">
+                  <div className="rounded-xl bg-[#f4f3ec] px-4 py-3 text-left sm:text-right">
+                    <p className="text-lg font-bold text-[#102921]">
+                      <span className="text-amber-500">★</span>{" "}
+                      {Number(driver.rating || 0).toFixed(1)}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {driver.reviews_count || 0} learner reviews
+                    </p>
+                  </div>
+                  {!isUserOnly && ( // OC — hide edit profile link in user-only (view-only) mode
+                    <Link
+                      href={`/drivers/${driverId}/edit`}
+                      className="rounded-lg border border-[#d6dad0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#102921] transition hover:border-[#102921] hover:bg-[#102921] hover:text-white"
+                    >
+                      Edit profile
+                    </Link>
+                  )} {/* OC — end hide edit profile link */}
                 </div>
               </div>
 
+              {/* OC — profile description/summary removed from profile page; delete these lines after review manually
               <p className="mt-6 text-sm leading-6 text-[#2d3e37]">
                 {driver.description || "Experienced local car driving instructor."}
               </p>
+              */}
 
               <div className="mt-6 grid gap-3 sm:grid-cols-3">
                 <div className="rounded-xl bg-[#f4f3ec] p-3.5">
@@ -190,6 +212,7 @@ export default function DriverProfilePage() {
                     key={`${review.user_name}-${idx}`}
                     className="rounded-xl bg-[#f4f3ec] p-4"
                   >
+                    {/* OC — old review header showed only reviewer name + stars; replaced to explicitly show reviewer + full rating; delete these lines after review manually
                     <div className="flex items-center justify-between gap-3">
                       <p className="text-sm font-semibold text-[#102921]">
                         {review.user_name}
@@ -198,6 +221,25 @@ export default function DriverProfilePage() {
                         {"★".repeat(review.rating || 0)}
                       </span>
                     </div>
+                    */}
+                    <div className="flex items-center justify-between gap-3"> {/* OC — reviewer name and rating */}
+                      <div> {/* OC */}
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500"> {/* OC */}
+                          Reviewed by {/* OC */}
+                        </p> {/* OC */}
+                        <p className="text-sm font-semibold text-[#102921]"> {/* OC */}
+                          {review.user_name} {/* OC */}
+                        </p> {/* OC */}
+                      </div> {/* OC */}
+                      <div className="text-right"> {/* OC */}
+                        <span className="text-sm font-semibold text-amber-600"> {/* OC */}
+                          {"★".repeat(review.rating || 0)}{"☆".repeat(Math.max(0, 5 - (review.rating || 0)))} {/* OC */}
+                        </span> {/* OC */}
+                        <p className="text-[11px] text-slate-500"> {/* OC */}
+                          {review.rating || 0}/5 {/* OC */}
+                        </p> {/* OC */}
+                      </div> {/* OC */}
+                    </div> {/* OC */}
                     <p className="mt-1.5 text-sm leading-6 text-[#2d3e37]">
                       “{review.comment}”
                     </p>
@@ -217,5 +259,22 @@ export default function DriverProfilePage() {
         )}
       </main>
     </div>
+  );
+}
+
+export default function DriverProfilePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen flex-col bg-[#f6f6ef] text-[#102921]">
+          <Navbar />
+          <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+            <div className="mt-6 h-80 animate-pulse rounded-2xl border border-[#e4e6dc] bg-white p-6" />
+          </main>
+        </div>
+      }
+    >
+      <DriverProfileContent />
+    </Suspense>
   );
 }

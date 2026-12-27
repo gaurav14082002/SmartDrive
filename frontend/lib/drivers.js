@@ -27,9 +27,9 @@ export function formatComfortLabel(comfortList = []) {
   return "All learners";
 }
 
-export function getFeaturedReviewText(driver) {
-  if (Array.isArray(driver?.reviews) && driver.reviews.length > 0) {
-    return `“${driver.reviews[0].comment}”`;
-  }
-  return driver?.description || "Verified local driving instructor.";
+export function getFeaturedReviewText(driver) { // OC — unused after description/review quote removed from cards; delete this function after review manually
+  if (Array.isArray(driver?.reviews) && driver.reviews.length > 0) { // OC
+    return `“${driver.reviews[0].comment}”`; // OC
+  } // OC
+  return "Verified local driving instructor."; // OC — removed description fallback
 }

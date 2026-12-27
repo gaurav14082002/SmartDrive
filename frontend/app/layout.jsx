@@ -1,5 +1,6 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { ViewModeProvider } from "@/components/ViewModeProvider"; // OC — user-only/admin view mode context
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -23,7 +24,8 @@ export default function RootLayout({ children }) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      {/* <body className="min-h-full flex flex-col">{children}</body> — OC: replaced to wrap children with ViewModeProvider; delete this line after review manually */}
+      <body className="min-h-full flex flex-col">{/* OC — wrap app in ViewModeProvider */}<ViewModeProvider>{children}</ViewModeProvider></body>{/* OC — end ViewModeProvider */}
     </html>
   );
 }

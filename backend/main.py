@@ -2,9 +2,10 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware  # OC — compress JSON responses
 
 from database import connect_to_mongo
-from routes import driver_router
+from routes import chatbot_router, driver_router  # OC — chatbot_router जोड़ा
 
 
 @asynccontextmanager
@@ -26,10 +27,14 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:3001",
         "http://127.0.0.1:3001",
+        "http://localhost:3000",  # OC — Next.js default dev port
+        "http://127.0.0.1:3000",  # OC — Next.js default dev port
     ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(GZipMiddleware, minimum_size=500)  # OC — gzip large JSON responses like /drivers
 
 app.include_router(driver_router)
+app.include_router(chatbot_router)  # OC — OpenCode ने जोड़ा (POST /chatbot/multiply)

@@ -1,88 +1,82 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import Link from "next/link";
-import { formatComfortLabel, getDriverId } from "@/lib/drivers";
+import { useEffect, useRef, useState } from "react";
+import { API_BASE } from "@/lib/drivers";
 
-const QUICK_PROMPTS = [
-  "Best rated instructor for a nervous beginner",
-  "Comfortable with ladies and speaks Hindi",
-  "Experienced automatic car instructor",
-];
-
-export default function AskAiDrawer({
-  open,
-  onClose,
-  drivers,
-  activeFilters,
-}) {
+export default function AskAiDrawer({ open, onClose }) {
   const [query, setQuery] = useState("");
-  const [submittedQuery, setSubmittedQuery] = useState("");
+  const [messages, setMessages] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const bottomRef = useRef(null);
 
-  const recommendations = useMemo(() => {
-    const q = submittedQuery.trim().toLowerCase();
-    let list = [...drivers];
-
-    if (activeFilters.location !== "All") {
-      list = list.filter(
-        (d) => (d.location || "").toLowerCase() === activeFilters.location.toLowerCase()
-      );
-    }
-    if (activeFilters.comfort !== "All") {
-      list = list.filter((d) =>
-        (d.comfort_preference || [])
-          .map((c) => c.toLowerCase())
-          .includes(activeFilters.comfort.toLowerCase())
-      );
-    }
-    if (q) {
-      const terms = q.split(/\s+/).filter((t) => t.length > 2);
-      const scored = list.map((d) => {
-        const text = [
-          d.name,
-          d.location,
-          d.area,
-          d.description,
-          ...(d.languages || []),
-          ...(d.vehicle_types || []),
-          ...(d.comfort_preference || []),
-          ...(d.reviews || []).map((r) => r.comment),
-        ]
-          .join(" ")
-          .toLowerCase();
-        const matches = terms.reduce((acc, term) => acc + (text.includes(term) ? 1 : 0), 0);
-        return { driver: d, matches };
-      });
-      scored.sort(
-        (a, b) =>
-          b.matches - a.matches ||
-          (b.driver.rating || 0) - (a.driver.rating || 0)
-      );
-      return scored.slice(0, 3).map((s) => s.driver);
-    }
-
-    return list
-      .sort((a, b) => (b.rating || 0) - (a.rating || 0))
-      .slice(0, 3);
-  }, [drivers, activeFilters, submittedQuery]);
+  useEffect(() => {
+    console.log("Chat messages:", messages);
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, loading]);
 
   if (!open) return null;
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    setSubmittedQuery(query);
+    const text = query.trim();
+    if (!text || loading) return;
+
+    const userMsg = {
+      id: `${Date.now()}-user`,
+      sender: "user",
+      text,
+    };
+
+    setMessages((prev) => [...prev, userMsg]);
+    setQuery("");
+    setLoading(true);
+
+    try {
+      const res = await fetch(`${API_BASE}/chatbot/message`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text }),
+      });
+
+      if (!res.ok) {
+        throw new Error(`Chatbot API failed (${res.status})`);
+      }
+
+      const data = await res.json();
+      const replyText =
+        typeof data === "string"
+          ? data
+          : data?.reply || data?.message || data?.response || JSON.stringify(data);
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `${Date.now()}-bot`,
+          sender: "bot",
+          text: replyText,
+        },
+      ]);
+    } catch (err) {
+      console.error("Failed to send chatbot message:", err);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `${Date.now()}-err`,
+          sender: "bot",
+          text: "Sorry, could not reach the server. Please try again.",
+        },
+      ]);
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/35 backdrop-blur-[1px]">
       <div className="flex h-full w-full max-w-md flex-col border-l border-[#e4e6dc] bg-[#f6f6ef] shadow-2xl">
+        {/* Header */}
         <div className="flex items-center justify-between border-b border-[#e4e6dc] bg-white px-5 py-4">
-          <div>
-            <p className="text-sm font-bold text-[#102921]">Ask AI Assistant</p>
-            <p className="text-xs text-slate-500">
-              Uses your active filters as context
-            </p>
-          </div>
+          <p className="text-sm font-bold text-[#102921]">Ask AI Assistant</p>
           <button
             type="button"
             onClick={onClose}
@@ -92,73 +86,46 @@ export default function AskAiDrawer({
           </button>
         </div>
 
-        <div className="flex-1 space-y-4 overflow-y-auto p-5">
-          <div className="rounded-xl border border-[#d6e2c5] bg-[#e6eedb] p-3.5 text-xs leading-5 text-[#17352b]">
-            Tell me what you need—location, ladies/gents comfort, manual/automatic, or beginner patience—and I’ll shortlist matching instructors.
-          </div>
-
-          <div className="flex flex-wrap gap-1.5">
-            {QUICK_PROMPTS.map((prompt) => (
-              <button
-                key={prompt}
-                type="button"
-                onClick={() => {
-                  setQuery(prompt);
-                  setSubmittedQuery(prompt);
-                }}
-                className="rounded-full border border-[#d9ddd2] bg-white px-3 py-1 text-xs text-[#253b33] hover:border-[#102921]"
-              >
-                {prompt}
-              </button>
-            ))}
-          </div>
-
-          <div className="space-y-3 pt-1">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              {submittedQuery ? "Best matches for your request" : "Top shortlisted instructors"}
+        {/* Chat messages area */}
+        <div className="flex-1 space-y-3 overflow-y-auto p-4">
+          {messages.length === 0 && (
+            <p className="mt-8 text-center text-xs text-slate-500">
+              Send a message below to start chatting.
             </p>
-            {recommendations.map((driver) => {
-              const id = getDriverId(driver);
-              return (
+          )}
+
+          {messages.map((msg) => {
+            const isUser = msg.sender === "user";
+            return (
+              <div
+                key={msg.id}
+                className={`flex ${isUser ? "justify-end" : "justify-start"}`}
+              >
                 <div
-                  key={id || driver.name}
-                  className="rounded-xl border border-[#e4e6dc] bg-white p-4 shadow-xs"
+                  className={`max-w-[80%] rounded-2xl px-3.5 py-2.5 text-xs leading-5 whitespace-pre-wrap ${
+                    isUser
+                      ? "rounded-br-sm bg-[#102921] text-white"
+                      : "rounded-bl-sm border border-[#e4e6dc] bg-white text-[#102921]"
+                  }`}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="font-semibold text-[#102921]">{driver.name}</p>
-                      <p className="text-xs text-slate-500">
-                        {driver.area ? `${driver.area}, ` : ""}
-                        {driver.location}
-                      </p>
-                    </div>
-                    <span className="text-xs font-semibold text-amber-600">
-                      ★ {Number(driver.rating || 0).toFixed(1)}
-                    </span>
-                  </div>
-                  <p className="mt-2 text-xs text-slate-600">
-                    {driver.experience_years || 0} yrs exp · {formatComfortLabel(driver.comfort_preference)}
-                  </p>
-                  {id && (
-                    <Link
-                      href={`/drivers/${id}`}
-                      onClick={onClose}
-                      className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#102921] hover:underline"
-                    >
-                      View full profile →
-                    </Link>
-                  )}
+                  {msg.text}
                 </div>
-              );
-            })}
-            {recommendations.length === 0 && (
-              <p className="text-xs text-slate-500">
-                No instructors match your current city/comfort filters.
-              </p>
-            )}
-          </div>
+              </div>
+            );
+          })}
+
+          {loading && (
+            <div className="flex justify-start">
+              <div className="rounded-2xl rounded-bl-sm border border-[#e4e6dc] bg-white px-3.5 py-2 text-xs text-slate-500">
+                Typing...
+              </div>
+            </div>
+          )}
+
+          <div ref={bottomRef} />
         </div>
 
+        {/* Input form */}
         <form
           onSubmit={handleSubmit}
           className="border-t border-[#e4e6dc] bg-white p-4"
@@ -168,12 +135,14 @@ export default function AskAiDrawer({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="e.g. Patient lady-friendly instructor in Sector 15"
+              placeholder="Type your message..."
+              aria-label="Message"
               className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs text-[#102921] outline-none focus:border-[#102921]"
             />
             <button
               type="submit"
-              className="rounded-xl bg-[#102921] px-4 py-2 text-xs font-semibold text-white hover:bg-[#193b30]"
+              disabled={loading || !query.trim()}
+              className="rounded-xl bg-[#102921] px-4 py-2 text-xs font-semibold text-white hover:bg-[#193b30] disabled:opacity-60"
             >
               Ask
             </button>

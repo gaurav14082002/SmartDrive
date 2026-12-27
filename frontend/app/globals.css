@@ -21,3 +21,24 @@ body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
+
+/* OC — start: floating Ask AI launcher animations */
+@keyframes oc-ai-float { /* OC — gentle floating motion */
+  0%, 100% { transform: translateY(0); } /* OC */
+  50% { transform: translateY(-6px); } /* OC */
+} /* OC */
+@keyframes oc-ai-ring { /* OC — pulsing ring around sparkle icon */
+  0% { transform: scale(1); opacity: 0.7; } /* OC */
+  75%, 100% { transform: scale(1.32); opacity: 0; } /* OC */
+} /* OC */
+@keyframes oc-ai-bubble { /* OC — subtle label breathing */
+  0%, 100% { transform: translateY(0) scale(1); } /* OC */
+  50% { transform: translateY(-2px) scale(1.015); } /* OC */
+} /* OC */
+.oc-ai-float { animation: oc-ai-float 3s ease-in-out infinite; } /* OC */
+.oc-ai-ring { animation: oc-ai-ring 2.1s ease-out infinite; } /* OC */
+.oc-ai-bubble { animation: oc-ai-bubble 3.4s ease-in-out infinite; } /* OC */
+@media (prefers-reduced-motion: reduce) { /* OC — respect reduced motion */
+  .oc-ai-float, .oc-ai-ring, .oc-ai-bubble { animation: none; } /* OC */
+} /* OC */
+/* OC — end: floating Ask AI launcher animations */

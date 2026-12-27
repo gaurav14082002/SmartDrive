@@ -5,23 +5,40 @@ import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import HeroIllustration from "@/components/HeroIllustration";
 import AskAiDrawer from "@/components/AskAiDrawer";
+import AskAiLauncher from "@/components/AskAiLauncher"; // OC — floating Ask AI launcher
 import {
   API_BASE,
   formatComfortLabel,
   formatTransmissionLabel,
   getDriverId,
-  getFeaturedReviewText,
+  // getFeaturedReviewText,  // OC — profile description/featured quote removed from cards; delete this line after review manually
 } from "@/lib/drivers";
 
-const INITIAL_VISIBLE = 3;
+const INITIAL_VISIBLE = 9; // OC — show 9 drivers on screen after refresh (3 columns x 3 rows)
 const DEFAULT_CITIES = ["Faridabad", "Gurgaon", "Jaipur"];
+
+let driversRequest = null; // OC — share in-flight /drivers request across React StrictMode double effect
+function fetchDrivers() { // OC
+  if (!driversRequest) { // OC
+    driversRequest = fetch(`${API_BASE}/drivers`, { cache: "no-store" }) // OC
+      .then(async (res) => { // OC
+        if (!res.ok) throw new Error(`Failed to load drivers (${res.status})`); // OC
+        const data = await res.json(); // OC
+        return Array.isArray(data.drivers) ? data.drivers : []; // OC
+      }) // OC
+      .finally(() => { // OC
+        driversRequest = null; // OC — reset so the next page refresh fetches fresh data
+      }); // OC
+  } // OC
+  return driversRequest; // OC
+} // OC
 
 function DriverCard({ driver }) {
   const driverId = getDriverId(driver);
   const transmissionLabel = formatTransmissionLabel(driver.vehicle_types);
   const comfortLabel = formatComfortLabel(driver.comfort_preference);
   const languagesText = (driver.languages || []).join(", ") || "Hindi";
-  const quoteText = getFeaturedReviewText(driver);
+  // const quoteText = getFeaturedReviewText(driver);  // OC — replaced by base package block; delete this line after review manually
 
   return (
     <article className="flex h-full flex-col rounded-2xl border border-[#e4e6dc] bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:shadow-md">
@@ -31,6 +48,7 @@ function DriverCard({ driver }) {
           <h3 className="text-base font-bold tracking-tight text-[#102921]">
             {driver.name}
           </h3>
+          {/* OC — old card location block showed only area or location; replaced to show location first (highlighted) then area; delete these lines after review manually
           <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">
             <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 shrink-0 fill-current text-slate-400" aria-hidden="true">
               <path
@@ -41,6 +59,16 @@ function DriverCard({ driver }) {
             </svg>
             <span>{driver.area || driver.location}</span>
           </p>
+          */}
+          <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500"> {/* OC — location first, highlighted, then area */}
+            <span className="inline-flex items-center gap-1 rounded-md bg-[#e6eedb] px-2 py-0.5 text-[11px] font-semibold text-[#17362b]"> {/* OC — highlighted location */}
+              <svg viewBox="0 0 20 20" className="h-3 w-3 shrink-0 fill-current" aria-hidden="true"> {/* OC */}
+                <path fillRule="evenodd" d="M10 2a6 6 0 0 0-6 6c0 4.3 6 10 6 10s6-5.7 6-10a6 6 0 0 0-6-6zm0 8a2 2 0 1 1 0-4 2 2 0 0 1 0 4z" clipRule="evenodd" /> {/* OC */}
+              </svg> {/* OC */}
+              {driver.location || "Location not set"} {/* OC */}
+            </span> {/* OC */}
+            {driver.area && <span className="text-xs text-slate-500">{driver.area}</span>} {/* OC — area right after location */}
+          </p> {/* OC */}
         </div>
 
         <div className="shrink-0 text-right">
@@ -69,12 +97,22 @@ function DriverCard({ driver }) {
         {languagesText} · {comfortLabel}
       </p>
 
-      {/* Review quote box */}
+      {/* OC — old description/review quote box removed from cards; replaced by base package box below; delete these lines after review manually
       <div className="mt-3.5 rounded-xl bg-[#f4f3ec] p-3.5">
         <p className="line-clamp-3 text-xs leading-5 text-[#2d3e37]">
           {quoteText}
         </p>
       </div>
+      */}
+      {/* Base package (shown directly on instructor card) */}
+      <div className="mt-3.5 rounded-xl bg-[#f4f3ec] px-3.5 py-3"> {/* OC — base package now visible on listing card */}
+        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500"> {/* OC */}
+          Base package {/* OC */}
+        </p> {/* OC */}
+        <p className="mt-1 text-xs font-semibold leading-5 text-[#102921]"> {/* OC */}
+          {driver.base_package || "Custom package"} {/* OC */}
+        </p> {/* OC */}
+      </div> {/* OC */}
 
       {/* Action button */}
       <div className="mt-auto pt-4">
@@ -117,10 +155,12 @@ export default function Home() {
       setLoading(true);
       setError("");
       try {
-        const res = await fetch(`${API_BASE}/drivers`, { cache: "no-store" });
-        if (!res.ok) throw new Error(`Failed to load drivers (${res.status})`);
-        const data = await res.json();
-        if (mounted) setDrivers(Array.isArray(data.drivers) ? data.drivers : []);
+        // const res = await fetch(`${API_BASE}/drivers`, { cache: "no-store" });  // OC — moved into shared fetchDrivers(); delete this line after review manually
+        // if (!res.ok) throw new Error(`Failed to load drivers (${res.status})`);  // OC — moved into shared fetchDrivers(); delete this line after review manually
+        // const data = await res.json();  // OC — moved into shared fetchDrivers(); delete this line after review manually
+        // if (mounted) setDrivers(Array.isArray(data.drivers) ? data.drivers : []);  // OC — moved into shared fetchDrivers(); delete this line after review manually
+        const driverList = await fetchDrivers(); // OC — deduped in-flight request
+        if (mounted) setDrivers(driverList); // OC
       } catch (err) {
         if (mounted) setError(err.message || "Could not load instructors.");
       } finally {
@@ -167,7 +207,7 @@ export default function Home() {
           d.name,
           d.area,
           d.location,
-          d.description,
+          // d.description,  // OC — profile description removed from search; delete this line after review manually
           ...(d.languages || []),
           ...(d.vehicle_types || []),
         ]
@@ -451,7 +491,7 @@ export default function Home() {
         {/* Loading skeleton */}
         {loading && (
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 3 }).map((_, idx) => (
+            {Array.from({ length: INITIAL_VISIBLE }).map((_, idx) => ( // OC — match 9 initial cards in loading skeleton
               <div
                 key={idx}
                 className="h-72 animate-pulse rounded-2xl border border-[#e4e6dc] bg-white p-5"
@@ -569,6 +609,8 @@ export default function Home() {
           <p className="text-[#9db5ac]">{availableCities.join(" · ")}</p>
         </div>
       </footer>
+
+      <AskAiLauncher onOpen={() => setAiOpen(true)} hidden={aiOpen} /> {/* OC — floating Ask AI button opens side drawer */}
 
       <AskAiDrawer
         open={aiOpen}

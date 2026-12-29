@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware  # OC — compress JSON responses
 
 from database import connect_to_mongo
-from routes import chatbot_router, driver_router  # OC — chatbot_router जोड़ा
+from routes import chatbot_router, driver_router, user_router  # OC — chatbot_router जोड़ा
 
 
 @asynccontextmanager
@@ -38,3 +38,4 @@ app.add_middleware(GZipMiddleware, minimum_size=500)  # OC — gzip large JSON r
 
 app.include_router(driver_router)
 app.include_router(chatbot_router)  # OC — OpenCode ने जोड़ा (POST /chatbot/multiply)
+app.include_router(user_router)

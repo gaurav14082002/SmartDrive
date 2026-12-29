@@ -6,6 +6,7 @@ import Navbar from "@/components/Navbar";
 import HeroIllustration from "@/components/HeroIllustration";
 import AskAiDrawer from "@/components/AskAiDrawer";
 import AskAiLauncher from "@/components/AskAiLauncher"; // OC — floating Ask AI launcher
+import axios from "axios";
 import {
   API_BASE,
   formatComfortLabel,
@@ -20,12 +21,15 @@ const DEFAULT_CITIES = ["Faridabad", "Gurgaon", "Jaipur"];
 let driversRequest = null; // OC — share in-flight /drivers request across React StrictMode double effect
 function fetchDrivers() { // OC
   if (!driversRequest) { // OC
-    driversRequest = fetch(`${API_BASE}/drivers`, { cache: "no-store" }) // OC
-      .then(async (res) => { // OC
-        if (!res.ok) throw new Error(`Failed to load drivers (${res.status})`); // OC
-        const data = await res.json(); // OC
-        return Array.isArray(data.drivers) ? data.drivers : []; // OC
-      }) // OC
+    driversRequest = axios
+      .get(`${API_BASE}/drivers`)
+      .then(({ data }) => (Array.isArray(data.drivers) ? data.drivers : []))
+      .catch((err) => {
+        const status = err.response?.status;
+        throw new Error(
+          status ? `Failed to load drivers (${status})` : err.message || "Failed to load drivers"
+        );
+      })
       .finally(() => { // OC
         driversRequest = null; // OC — reset so the next page refresh fetches fresh data
       }); // OC

@@ -91,6 +91,7 @@ async def get_driver_by_id(driver_id: str) -> dict:  # OC — driver profile res
 
 
 async def create_driver(payload: DriverCreate) -> Driver:
+    """Create a new driver profile with its Jina vector embedding and save it to MongoDB."""
 
     # 1. Generate profile embedding
     embedding_text = build_driver_embedding_text(payload)
@@ -146,6 +147,7 @@ async def create_driver_review(
     driver_id: str,
     payload: ReviewCreate
 ) -> DriverReview:
+    """Save a new embedded review for a driver and recalculate the driver's average rating."""
 
     # 1. Validate driver ID
     try:

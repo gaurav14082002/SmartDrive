@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import { useViewMode } from "@/components/ViewModeProvider"; // OC — block edit form in user-only view
+import axios from "axios";
 import { API_BASE } from "@/lib/drivers";
 
 const CITY_SUGGESTIONS = ["Faridabad", "Gurgaon", "Jaipur", "Delhi", "Noida"];
@@ -70,17 +71,7 @@ function EditDriverContent() {
       setLoading(true);
       setError("");
       try {
-        const res = await fetch(`${API_BASE}/drivers/${driverId}`, {
-          cache: "no-store",
-        });
-        if (!res.ok) {
-          throw new Error(
-            res.status === 404
-              ? "Instructor not found."
-              : `Could not load instructor (${res.status})`
-          );
-        }
-        const d = await res.json();
+        const { data: d } = await axios.get(`${API_BASE}/drivers/${driverId}`);
         if (!mounted) return;
 
         const savedLangs = Array.isArray(d.languages) ? d.languages : ["Hindi"];
@@ -112,7 +103,14 @@ function EditDriverContent() {
           is_active: d.is_active !== false,
         });
       } catch (err) {
-        if (mounted) setError(err.message || "Failed to load profile.");
+        const status = err.response?.status;
+        const message =
+          status === 404
+            ? "Instructor not found."
+            : status
+              ? `Could not load instructor (${status})`
+              : err.message || "Failed to load profile.";
+        if (mounted) setError(message);
       } finally {
         if (mounted) setLoading(false);
       }
@@ -178,24 +176,20 @@ function EditDriverContent() {
 
     setSaving(true);
     try {
-      const res = await fetch(`${API_BASE}/drivers/${driverId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        throw new Error(
-          typeof data?.detail === "string"
-            ? data.detail
-            : `Failed to update driver (${res.status})`
-        );
-      }
+      await axios.patch(`${API_BASE}/drivers/${driverId}`, payload);
 
       setSaved(true);
       router.push(`/drivers/${driverId}`);
     } catch (err) {
-      setError(err.message || "Could not update driver profile.");
+      const detail = err.response?.data?.detail;
+      const status = err.response?.status;
+      setError(
+        typeof detail === "string"
+          ? detail
+          : status
+            ? `Failed to update driver (${status})`
+            : err.message || "Could not update driver profile."
+      );
     } finally {
       setSaving(false);
     }

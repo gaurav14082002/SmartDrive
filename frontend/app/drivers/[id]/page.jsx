@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import Navbar from "@/components/Navbar";
-import { useViewMode } from "@/components/ViewModeProvider"; // OC — hide edit controls in user-only view
+import axios from "axios";
 import {
   API_BASE,
   formatComfortLabel,
@@ -14,11 +14,29 @@ import {
 function DriverProfileContent() {
   const params = useParams();
   const driverId = params?.id;
-  const { isUserOnly } = useViewMode(); // OC — user-only mode hides edit profile
 
   const [driver, setDriver] = useState(null);
+  const [canEdit, setCanEdit] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    async function checkRole() {
+      try {
+        const { data } = await axios.get(`${API_BASE}/users/me`, {
+          withCredentials: true,
+        });
+        if (active) setCanEdit(data?.role === "admin");
+      } catch {
+        if (active) setCanEdit(false);
+      }
+    }
+    checkRole();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!driverId) return;
@@ -27,20 +45,17 @@ function DriverProfileContent() {
       setLoading(true);
       setError("");
       try {
-        const res = await fetch(`${API_BASE}/drivers/${driverId}`, {
-          cache: "no-store",
-        });
-        if (!res.ok) {
-          throw new Error(
-            res.status === 404
-              ? "Instructor not found."
-              : `Could not load instructor (${res.status})`
-          );
-        }
-        const data = await res.json();
+        const { data } = await axios.get(`${API_BASE}/drivers/${driverId}`);
         if (mounted) setDriver(data);
       } catch (err) {
-        if (mounted) setError(err.message || "Failed to load profile.");
+        const status = err.response?.status;
+        const message =
+          status === 404
+            ? "Instructor not found."
+            : status
+              ? `Could not load instructor (${status})`
+              : err.message || "Failed to load profile.";
+        if (mounted) setError(message);
       } finally {
         if (mounted) setLoading(false);
       }
@@ -123,14 +138,14 @@ function DriverProfileContent() {
                       {driver.reviews_count || 0} learner reviews
                     </p>
                   </div>
-                  {!isUserOnly && ( // OC — hide edit profile link in user-only (view-only) mode
+                  {canEdit && (
                     <Link
                       href={`/drivers/${driverId}/edit`}
                       className="rounded-lg border border-[#d6dad0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#102921] transition hover:border-[#102921] hover:bg-[#102921] hover:text-white"
                     >
                       Edit profile
                     </Link>
-                  )} {/* OC — end hide edit profile link */}
+                  )}
                 </div>
               </div>
 

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import { useViewMode } from "@/components/ViewModeProvider"; // OC — block create form in user-only view
+import axios from "axios";
 import { API_BASE, getDriverId } from "@/lib/drivers";
 
 const CITY_SUGGESTIONS = ["Faridabad", "Gurgaon", "Jaipur", "Delhi", "Noida"];
@@ -209,25 +210,17 @@ export default function CreateDriverPage() {
 
     setSubmitting(true);
     try {
-      const res = await fetch(`${API_BASE}/drivers`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await res.json().catch(() => null);
-
-      if (!res.ok) {
-        throw new Error(parseErrorDetail(data?.detail, res.status));
-      }
+      const { data } = await axios.post(`${API_BASE}/drivers`, payload);
 
       setCreatedDriver(data);
       setCopied(false);
     } catch (err) {
+      const detail = err.response?.data?.detail;
+      const status = err.response?.status;
       setError(
-        err?.message || "Could not create driver. Check if the backend server is running."
+        status
+          ? parseErrorDetail(detail, status)
+          : err?.message || "Could not create driver. Check if the backend server is running."
       );
     } finally {
       setSubmitting(false);
